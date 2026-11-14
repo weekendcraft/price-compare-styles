@@ -1,0 +1,185 @@
+/* ============================================================
+   base.css — structural contract for the price-compare app.
+   Layout + wiring only; themes own all the look.
+   ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f2f4f7;
+  --ink: #1a1d21;
+  --muted: #5f6570;
+  --line: #d3d7de;
+  --card: #ffffff;
+  --accent: #059669;
+  --accent-ink: #ffffff;
+  --win: #059669;
+  --tie: #b45309;
+  --radius: 9px;
+  --radius-lg: 14px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08);
+  --border: 0;
+  --font-display: -apple-system, "Segoe UI", sans-serif;
+  --font-body: -apple-system, "Segoe UI", sans-serif;
+  --font-num: ui-monospace, "SF Mono", Menlo, monospace;
+  --maxw: 520px;
+  --label-transform: uppercase;
+  --label-tracking: .04em;
+  --label-weight: 600;
+}
+
+html { color-scheme: light; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 20px 16px 96px;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  margin-bottom: 12px;
+}
+
+.note { font-size: .74rem; color: var(--muted); margin-bottom: 12px; line-height: 1.5; }
+
+/* base currency bar */
+.basebar {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 14px;
+}
+.basebar label {
+  font-size: .68rem; color: var(--muted); white-space: nowrap;
+  text-transform: var(--label-transform);
+  letter-spacing: var(--label-tracking);
+  font-weight: var(--label-weight);
+}
+.basebar select { flex: 0 0 120px; }
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  border: var(--border) solid var(--line);
+  padding: 16px; margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.card h2 { font-family: var(--font-display); font-size: .98rem; margin-bottom: 12px; }
+
+.row { display: flex; gap: 10px; margin-bottom: 10px; }
+.row:last-child { margin-bottom: 0; }
+.field { flex: 1; min-width: 0; }
+.grow2 { flex: 2; }
+label {
+  display: block;
+  font-size: .68rem;
+  text-transform: var(--label-transform);
+  letter-spacing: var(--label-tracking);
+  font-weight: var(--label-weight);
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+input, select {
+  width: 100%; padding: 10px;
+  font-size: 1rem; font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  background: var(--card); color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+
+button {
+  font-family: var(--font-num);
+  font-size: .78rem; padding: 7px 14px;
+  background: var(--card); color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px; cursor: pointer;
+}
+button:hover { color: var(--accent); border-color: var(--accent); }
+
+.result {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  border: var(--border) solid var(--line);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.line {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 8px 0; font-size: .95rem; gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.line:last-of-type { border-bottom: none; }
+.line .v, .line span:last-child { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* verdict banner */
+.verdict {
+  margin: 12px 0 4px; padding: 12px 14px;
+  font-weight: 700; font-size: .95rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--win) 12%, var(--card));
+  color: var(--win);
+  border: var(--border) solid var(--win);
+}
+.verdict.tie {
+  background: color-mix(in srgb, var(--tie) 10%, var(--card));
+  color: var(--tie);
+  border-color: var(--tie);
+}
+
+/* per-pack-size diff rows */
+.sub {
+  font-size: .78rem; color: var(--muted);
+  padding: 7px 12px; margin-top: 6px;
+  border-left: 3px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.sub b { color: var(--ink); font-weight: 700; }
+
+/* FX footnote */
+.fx {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; gap: 8px;
+}
+.fx span { font-size: .68rem; color: var(--muted); }
+.appver { text-align: center; font-size: .68rem; color: var(--muted); margin-top: 10px; }
+
+/* feedback pill */
+.fb { display: block; text-align: center; margin: 14px 0; }
+.fb a {
+  font-size: .8rem; color: var(--muted); text-decoration: none;
+  border: 1px solid var(--line); padding: 7px 16px;
+  border-radius: 999px; display: inline-block; background: var(--card);
+}
+.fb a:hover { color: var(--accent); border-color: var(--accent); }
+
+/* ============================================================
+   theme switcher (playground chrome — not themed)
+   ============================================================ */
+#theme-bar {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: 14px; z-index: 99;
+  display: flex; align-items: center; gap: 4px;
+  background: #101216; color: #c9cfd6;
+  padding: 6px 8px; border-radius: 999px;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  border: 1px solid #2a2f36;
+  max-width: calc(100vw - 20px); overflow-x: auto;
+}
+#theme-bar-label {
+  font-size: .58rem; letter-spacing: .12em; color: #6b7480;
+  padding: 0 6px 0 4px; user-select: none;
+}
+#theme-bar button {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: .72rem; padding: 6px 10px; cursor: pointer;
+  background: transparent; color: #c9cfd6;
+  border: 1px solid transparent; border-radius: 999px;
+  white-space: nowrap;
+}
+#theme-bar button:hover { color: #fff; border-color: #3a4048; }
+#theme-bar button.on { background: #2a2f36; color: #fff; border-color: #3a4048; }

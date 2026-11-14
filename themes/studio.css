@@ -1,0 +1,54 @@
+/* ============================================================
+   STUDIO — warm minimal (price-compare)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Gloock&family=Work+Sans:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f3efe7;
+  --ink: #27221b;
+  --muted: #7c746a;
+  --line: #e3ddd1;
+  --card: #fbf9f4;
+  --accent: #a4502e;
+  --accent-ink: #fbf9f4;
+  --win: #a4502e;
+  --tie: #7c746a;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow: 0 1px 2px rgba(70, 56, 38, .05);
+  --border: 0;
+  --font-display: "Gloock", Georgia, serif;
+  --font-body: "Work Sans", -apple-system, sans-serif;
+  --font-num: "Work Sans", -apple-system, sans-serif;
+  --label-transform: none;
+  --label-tracking: .03em;
+  --label-weight: 500;
+}
+
+html { color-scheme: light; }
+
+h1 { font-weight: 400; font-size: 1.45rem; letter-spacing: .01em; margin-bottom: 16px; }
+
+.card, .result { padding: 20px 18px; }
+.card h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.05rem; }
+
+input, select { border: 1px solid var(--line); }
+input:hover, select:hover { border-color: #cfc7b8; }
+input:focus, select:focus { outline: none; border: 1px solid var(--accent); box-shadow: 0 0 0 3px rgba(164, 80, 46, .15); }
+
+button { border-radius: 999px; font-family: var(--font-body); font-weight: 500; }
+
+.line { border-bottom: none; padding: 9px 0; }
+
+.verdict {
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+  color: var(--accent); font-weight: 600;
+  border: none; border-radius: var(--radius);
+  font-size: .92rem;
+}
+.verdict.tie { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+
+.sub { border-left: 3px solid var(--accent); background: transparent; }
+.sub b { color: var(--accent); }
+
+.appver { font-style: italic; }

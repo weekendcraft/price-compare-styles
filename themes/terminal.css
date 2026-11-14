@@ -1,0 +1,62 @@
+/* ============================================================
+   TERMINAL — dark phosphor console (price-compare)
+   ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root {
+  --bg: #0e120e;
+  --ink: #c6d2c2;
+  --muted: #6d7d6d;
+  --line: #233024;
+  --card: #121812;
+  --accent: #57d977;
+  --accent-ink: #0e120e;
+  --win: #57d977;
+  --tie: #f5b45a;
+  --radius: 3px;
+  --radius-lg: 3px;
+  --shadow: none;
+  --border: 1px;
+  --font-display: "JetBrains Mono", Menlo, monospace;
+  --font-body: "JetBrains Mono", Menlo, monospace;
+  --font-num: "JetBrains Mono", Menlo, monospace;
+  --label-transform: lowercase;
+  --label-tracking: .06em;
+  --label-weight: 400;
+}
+
+html { color-scheme: dark; }
+body { font-size: .92rem; }
+
+h1 {
+  font-size: .95rem; font-weight: 700; letter-spacing: .04em;
+  color: var(--accent);
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 12px;
+}
+h1::before { content: "$ "; color: var(--muted); }
+
+.card, .result { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.card h2 { color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .08em; }
+.card h2::before { content: "## "; }
+
+input, select { background: #0a0e0a; border: 1px solid var(--line); color: var(--ink); caret-color: var(--accent); }
+input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+button { background: transparent; border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); font-size: .7rem; }
+button:hover { color: var(--accent); border-color: var(--accent); }
+
+.line { border-bottom: 1px dotted var(--line); font-size: .84rem; }
+
+.verdict {
+  background: #0a0e0a; color: var(--win);
+  border: 1px solid var(--win); border-radius: var(--radius);
+  font-weight: 700; font-size: .88rem;
+  text-shadow: 0 0 10px rgba(87, 217, 119, .3);
+}
+.verdict.tie { color: var(--tie); border-color: var(--tie); text-shadow: 0 0 10px rgba(245, 180, 90, .25); background: #0a0e0a; }
+
+.sub { border-left: 3px solid var(--line); background: #0a0e0a; padding: 6px 10px; }
+.sub b { color: var(--accent); }
+
+.appver { color: var(--muted); }

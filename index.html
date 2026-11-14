@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Compare — Style Comparison</title>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="7f5eeb70-81f0-4015-8618-d9b333a12116"></script>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="themes/ledger.css" id="theme-css">
+</head>
+
+  <h1>Cross-currency price compare</h1>
+  <div class="note">Enter price + currency + quantity for two products (weight or volume). Pack prices convert to your base currency; unit price shows better value; diff lines show savings at each pack size.</div>
+
+  <div class="basebar">
+    <label for="base">Compare in</label>
+    <select id="base"></select>
+  </div>
+
+  <div class="card">
+    <h2>Product A</h2>
+    <div class="row">
+      <div class="field grow2"><label>Price</label><input id="priceA" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 89000"></div>
+      <div class="field"><label>Currency</label><select id="curA"></select></div>
+    </div>
+    <div class="row">
+      <div class="field grow2"><label>Quantity</label><input id="wtA" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 350"></div>
+      <div class="field"><label>Unit</label>
+        <select id="unitA">
+          <option value="kg">kg</option><option value="g" selected>g</option>
+          <option value="lb">lb</option><option value="oz">oz</option>
+          <option value="L">L</option><option value="ml">ml</option>
+          <option value="gal">gal</option><option value="floz">fl oz</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Product B</h2>
+    <div class="row">
+      <div class="field grow2"><label>Price</label><input id="priceB" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 12.90"></div>
+      <div class="field"><label>Currency</label><select id="curB"></select></div>
+    </div>
+    <div class="row">
+      <div class="field grow2"><label>Quantity</label><input id="wtB" type="number" inputmode="decimal" min="0" step="any" placeholder="e.g. 200"></div>
+      <div class="field"><label>Unit</label>
+        <select id="unitB">
+          <option value="kg">kg</option><option value="g" selected>g</option>
+          <option value="lb">lb</option><option value="oz">oz</option>
+          <option value="L">L</option><option value="ml">ml</option>
+          <option value="gal">gal</option><option value="floz">fl oz</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="result">
+    <div class="line"><span id="packALabel">A pack</span><span id="packA">—</span></div>
+    <div class="line"><span id="packBLabel">B pack</span><span id="packB">—</span></div>
+    <div class="line"><span>Unit price — A · B</span><span id="perunit">—</span></div>
+    <div class="verdict" id="verdict">Enter both products to compare</div>
+    <div id="diffs"></div>
+    <div class="fx">
+      <span id="fxnote">loading rates…</span>
+      <button id="refresh">↻ refresh rates</button>
+    </div>
+    <div class="appver"><span id="appver">v11</span></div>
+  </div>
+
+  <div class="fb"><a href="https://docs.google.com/forms/d/e/1FAIpQLSeJ4P2Ch76kIHVl6KZBA1MNx8pil4kZ32nLrQDQLr8oKQllVg/viewform?usp=pp_url&entry.267710623=price-compare" target="_blank" rel="noopener">💬 Send feedback</a></div>
+
+<script>
+"use strict";
+// Offline fallback snapshot (real rates, fetched 2026-09-12 00:02 UTC)
+var FALLBACK_USD = {SGD:1.267129,IDR:17606.126888,MYR:4.068695,USD:1,EUR:0.862019,GBP:0.739517,JPY:153.7596,CNY:6.725314,AUD:1.394712,HKD:7.84246,TWD:31.577975,THB:33.025828,PHP:62.689229,VND:25887.097637,INR:95.601765,KRW:1342.534479,CHF:0.816057,AED:3.6725,CAD:1.386112,NZD:1.719599,BRL:5.105193,ZAR:16.139976,TRY:48.60301,SEK:9.697751,NOK:9.289967,DKK:6.446841,MXN:16.968909,PKR:277.716932,BDT:123.292723,LKR:328.251404,MMK:2101.510832,KHR:4044.034177};
+var FALLBACK_DATE = "2026-09-12";
+var COMMON = ["SGD","IDR","USD","MYR","EUR","GBP","JPY","CNY","AUD","HKD","TWD","THB","PHP","VND","INR","KRW"];
+var rates = null;
+
+function $(id){ return document.getElementById(id); }
+
+// canonical base: litres for volume, kg for weight
+var TO_BASE = {kg:1, g:0.001, lb:0.45359237, oz:0.028349523125, L:1, ml:0.001, gal:3.785411784, floz:0.0295735295625};
+function dim(u){ return (u==="L"||u==="ml"||u==="gal"||u==="floz") ? "V" : "W"; }
+function baseUnit(d){ return d === "V" ? "L" : "kg"; }
+function qtyBase(wt, u){ var v = parseFloat(wt); return isFinite(v) ? v * (TO_BASE[u] || 0) : NaN; }
+
+function setRates(usdRates, date, live){
+  rates = usdRates;
+  $("fxnote").textContent = (live ? "Live rates" : "⚠️ Offline snapshot") + " · " + date + " · open.er-api.com";
+  fillSelects();
+  recalc();
+  if (manualRefresh) {
+    manualRefresh = false;
+    if (typeof umami !== "undefined") umami.track("refresh-rates", { result: live ? "live" : "stale" });
+  }
+}
+
+// analytics: one debounced 'compare' event per burst of edits (Umami)
+var compareTimer = null;
+var manualRefresh = false;
+function trackCompare(out){
+  if (typeof umami === "undefined") return;
+  clearTimeout(compareTimer);
+  compareTimer = setTimeout(function(){
+    umami.track("compare", {
+      base: $("base").value,
+      curA: $("curA").value || "",
+      curB: $("curB").value || "",
+      mode: (isFinite(out.A.per) && isFinite(out.B.per)) ? "unit" : "pack"
+    });
+  }, 2500);
+}
+
+function curList(){
+  var all = Object.keys(rates).sort();
+  return COMMON.filter(function(c){ return rates[c] !== undefined; }).concat(all.filter(function(c){ return COMMON.indexOf(c) === -1; }));
+}
+
+function fillSelects(){
+  var list = curList();
+  ["base","curA","curB"].forEach(function(id){
+    var sel = $(id), keep = sel.value;
+    sel.innerHTML = "";
+    list.forEach(function(c){
+      var o = document.createElement("option");
+      o.value = c; o.textContent = c;
+      sel.appendChild(o);
+    });
+    sel.value = keep && list.indexOf(keep) !== -1 ? keep : (id === "base" || id === "curA" ? "SGD" : keep || "SGD");
+    if (!sel.value) sel.value = list[0];
+  });
+}
+
+function loadRates(){
+  $("fxnote").textContent = "loading rates…";
+  fetch("https://open.er-api.com/v6/latest/USD")
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (d && d.result === "success" && d.rates) {
+        setRates(d.rates, (d.time_last_update_utc || "").slice(0, 16), true);
+      } else { throw new Error("bad response"); }
+    })
+    .catch(function(){
+      setRates(FALLBACK_USD, FALLBACK_DATE + " (stale)", false);
+    });
+}
+
+function toBase(amount, cur, base){
+  return amount / rates[cur] * rates[base];
+}
+
+function money(n){
+  return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + $("base").value;
+}
+
+function fmtUnit(n, d){
+  if (!isFinite(n)) return "—";
+  var digits = n >= 1000 ? 0 : n >= 100 ? 1 : 2;
+  return n.toLocaleString(undefined, { maximumFractionDigits: digits }) + " " + $("base").value + "/" + baseUnit(d);
+}
+
+function packLabel(k){
+  var wt = parseFloat($("wt"+k).value);
+  var unit = $("unit"+k).value;
+  var v = parseFloat($("price"+k).value);
+  var cur = $("cur"+k).value;
+  var bits = [];
+  if (isFinite(v) && v > 0 && cur) bits.push(v.toLocaleString(undefined,{maximumFractionDigits:2}) + " " + cur);
+  if (isFinite(wt) && wt > 0) bits.push(wt.toLocaleString(undefined,{maximumFractionDigits:3}) + " " + unit);
+  return (k === "A" ? "A" : "B") + (bits.length ? " (" + bits.join(", ") + ")" : " pack");
+}
+
+function qtyText(k){
+  var wt = parseFloat($("wt"+k).value);
+  return isFinite(wt) ? wt.toLocaleString(undefined,{maximumFractionDigits:3}) + " " + $("unit"+k).value : "";
+}
+
+function recalc(){
+  $("packALabel").textContent = packLabel("A");
+  $("packBLabel").textContent = packLabel("B");
+  var base = $("base").value;
+  var out = {};
+  ["A","B"].forEach(function(k){
+    var price = parseFloat($("price"+k).value);
+    var q = qtyBase($("wt"+k).value, $("unit"+k).value);
+    var cur = $("cur"+k).value;
+    var d = dim($("unit"+k).value);
+    var ratesOK = rates && rates[cur] && rates[base];
+    var priceOK = price > 0 && ratesOK;
+    var qtyOK = q > 0;
+    out[k] = {
+      priceOK: priceOK, qtyOK: qtyOK,
+      total: priceOK ? toBase(price, cur, base) : NaN,
+      per:   priceOK && qtyOK ? toBase(price, cur, base)/q : NaN,
+      dim: d, wt: parseFloat($("wt"+k).value), unit: $("unit"+k).value
+    };
+    $("pack"+k).textContent = priceOK ? money(out[k].total) : "—";
+  });
+
+  var aOK = isFinite(out.A.per), bOK = isFinite(out.B.per);
+  var aPriceOK = out.A.priceOK, bPriceOK = out.B.priceOK;
+  var sameDim = out.A.dim === out.B.dim;
+  if (aOK && bOK) {
+    $("perunit").textContent = fmtUnit(out.A.per, out.A.dim) + (sameDim ? " · " : "  |  ") + fmtUnit(out.B.per, out.B.dim);
+  } else {
+    $("perunit").textContent = aOK ? fmtUnit(out.A.per, out.A.dim) : bOK ? fmtUnit(out.B.per, out.B.dim) : "—";
+  }
+
+  var v = $("verdict");
+  v.classList.remove("tie");
+  var diffs = $("diffs");
+  diffs.innerHTML = "";
+  if (!(aPriceOK && bPriceOK)) { v.textContent = "Enter both prices"; return; }
+  trackCompare(out);
+
+  if (!sameDim) {
+    v.textContent = "⚠️ A is " + (out.A.dim === "V" ? "volume" : "weight") + ", B is " + (out.B.dim === "V" ? "volume" : "weight") + " — pack prices only, no unit-price ranking";
+    v.classList.add("tie");
+    return;
+  }
+
+  var aCheap = out.A.total < out.B.total || (out.A.total === out.B.total && out.A.per < out.B.per);
+  var better = aCheap ? out.A : out.B;
+  var worse  = aCheap ? out.B : out.A;
+
+  if (!(aOK && bOK)) {
+    // same-quantity mode with no quantity entered: prices alone decide
+    var pPct = (1 - Math.min(out.A.total, out.B.total)/Math.max(out.A.total, out.B.total)) * 100;
+    if (pPct < 0.5) {
+      v.textContent = "≈ Same price (within 0.5%)";
+      v.classList.add("tie");
+    } else {
+      v.textContent = "" + (aCheap ? "A" : "B") + " is cheaper — " + pPct.toFixed(1) + "% less (" + money(worse.total - better.total) + " saved)";
+    }
+    return;
+  }
+
+  if (Math.abs(out.A.per - out.B.per) / Math.max(out.A.per, out.B.per) < 0.005) {
+    v.textContent = "≈ Same unit price (within 0.5%)";
+    v.classList.add("tie");
+    return;
+  }
+  var aCheapU = out.A.per < out.B.per;
+  var winner = aCheapU ? "A" : "B";
+  var pct = (1 - Math.min(out.A.per, out.B.per)/Math.max(out.A.per, out.B.per)) * 100;
+  v.textContent = "" + winner + " is better value — " + pct.toFixed(1) + "% less per " + baseUnit(out.A.dim);
+
+  function diffLine(mySize){
+    var me = mySize, other = me === "A" ? "B" : "A";
+    if (!(isFinite(out[me].total) && isFinite(out[other].per))) return;
+    var otherAtMySize = out[other].per * qtyBase(out[me].wt, out[me].unit);
+    var save = out[me].total - otherAtMySize;
+    var w = save > 0 ? other : me;
+    var row = document.createElement("div");
+    row.className = "sub";
+    row.innerHTML = "At " + qtyText(me) + ": " + me + " = " + money(out[me].total) + " · " +
+      other + " ≈ " + money(otherAtMySize) + " → <b>" + w + " saves " + money(Math.abs(save)) + "</b>";
+    diffs.appendChild(row);
+  }
+  diffLine("A");
+  diffLine("B");
+}
+
+["base","curA","curB","unitA","unitB"].forEach(function(id){ $(id).addEventListener("change", recalc); });
+["priceA","priceB","wtA","wtB"].forEach(function(id){ $(id).addEventListener("input", recalc); });
+$("refresh").addEventListener("click", function(){ manualRefresh = true; loadRates(); });
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js'); });
+}
+loadRates();
+</script>
+
+<!-- style switcher (playground only) -->
+<nav id="theme-bar" aria-label="Theme switcher">
+  <span id="theme-bar-label">STYLE</span>
+  <button data-theme="ledger" title="Editorial / financial print">Ledger</button>
+  <button data-theme="swiss" title="Swiss typographic, red &amp; black">Swiss</button>
+  <button data-theme="studio" title="Warm minimal, paper &amp; terracotta">Studio</button>
+  <button data-theme="terminal" title="Dark mono, phosphor green">Terminal</button>
+  <button data-theme="brutal" title="Neo-brutalist, chunky">Brutal</button>
+</nav>
+<script>
+(function () {
+  var THEMES = ['ledger','swiss','studio','terminal','brutal'];
+  var link = document.getElementById('theme-css');
+  function apply(t) {
+    if (THEMES.indexOf(t) < 0) t = 'ledger';
+    link.href = 'themes/' + t + '.css';
+    document.documentElement.setAttribute('data-theme', t);
+    var btns = document.querySelectorAll('#theme-bar button');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].dataset.theme === t);
+    try { localStorage.setItem('pricecompare-theme', t); } catch (e) {}
+  }
+  var qs = new URLSearchParams(location.search).get('theme');
+  var saved = null;
+  try { saved = localStorage.getItem('pricecompare-theme'); } catch (e) {}
+  apply(qs || saved || 'ledger');
+  var bar = document.getElementById('theme-bar');
+  bar.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b) apply(b.dataset.theme);
+  });
+})();
+</script>
+
+</body>
+</html>
