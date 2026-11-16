@@ -94,6 +94,14 @@ button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink)
   transform: none; font-weight: 500; font-size: .9rem;
   box-shadow: 5px 5px 0 #c9c2ae;
 }
+/* empty prompt: no stamp — it's an instruction, not a result */
+.verdict.empty {
+  background: transparent; color: var(--muted);
+  border: 2px dashed #c9c2ae; border-radius: var(--radius);
+  font-weight: 500; font-size: .88rem;
+  transform: none; box-shadow: none;
+  margin: 16px 0 10px;
+}
 
 .sub {
   border: 1.5px solid var(--ink); border-left: 6px solid var(--accent);

@@ -59,7 +59,7 @@
     <div class="line"><span id="packALabel">A pack</span><span id="packA">—</span></div>
     <div class="line"><span id="packBLabel">B pack</span><span id="packB">—</span></div>
     <div class="line"><span>Unit price — A · B</span><span id="perunit">—</span></div>
-    <div class="verdict" id="verdict">Enter both products to compare</div>
+    <div class="verdict empty" id="verdict">Enter both products to compare</div>
     <div id="diffs"></div>
     <div class="fx">
       <span id="fxnote">loading rates…</span>
@@ -210,9 +210,10 @@ function recalc(){
 
   var v = $("verdict");
   v.classList.remove("tie");
+  v.classList.remove("empty");
   var diffs = $("diffs");
   diffs.innerHTML = "";
-  if (!(aPriceOK && bPriceOK)) { v.textContent = "Enter both prices"; return; }
+  if (!(aPriceOK && bPriceOK)) { v.textContent = "Enter both prices"; v.classList.add("empty"); return; }
   trackCompare(out);
 
   if (!sameDim) {
